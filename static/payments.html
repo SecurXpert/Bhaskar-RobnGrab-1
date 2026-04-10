@@ -1,0 +1,124 @@
+<!-- # static/payments.html -->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Subscription Payment Test</title>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+
+<body>
+
+<h2>RobnGrab Subscription Payment</h2>
+
+<p><strong>Subscription ID:</strong> SUB000027</p>
+<p id="amountDisplay"></p>
+
+<button id="payBtn">Pay Now</button>
+
+<script>
+
+const subscription_id = "SUB000027";
+const order_id = "order_SZIfdcUiUpBSlh";
+const amount_paise = 129797; 
+const currency = "USD";
+const key = "rzp_test_SP6aBqI89FCq1p";
+
+//  "razorpay_order_id": "order_SZIfdcUiUpBSlh",
+//   "razorpay_amount": 129797,
+//   "razorpay_currency": "USD",
+//   "razorpay_key": "rzp_test_SP6aBqI89FCq1p"
+
+
+// Display amount
+const amount_display = amount_paise / 100;
+
+document.getElementById("amountDisplay").innerHTML =
+    "<strong>Total Amount:</strong> " + amount_display + " " + currency;
+
+
+// Pay button click
+document.getElementById("payBtn").onclick = function () {
+
+    var options = {
+
+        key: key,
+
+        amount: amount_paise,
+
+        currency: currency,
+
+        order_id: order_id,
+
+        name: "RobnGrab",
+
+        description: "Subscription Payment",
+
+        handler: async function (response) {
+
+            console.log("Payment Success:", response);
+
+            try {
+
+                const verifyRes = await fetch("/payments/verify", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+
+                        subscription_id: subscription_id,
+
+                        razorpay_order_id: response.razorpay_order_id,
+
+                        razorpay_payment_id: response.razorpay_payment_id,
+
+                        razorpay_signature: response.razorpay_signature
+
+                    })
+
+                });
+
+                const verifyData = await verifyRes.json();
+
+                console.log("Verification Response:", verifyData);
+
+                if (!verifyRes.ok) {
+                    alert("Payment verification failed ❌");
+                    return;
+                }
+
+                alert("Payment Successful! Subscription Activated ✅");
+
+            } catch (error) {
+
+                console.error("Verification error:", error);
+                alert("Error verifying payment");
+
+            }
+
+        }
+
+    };
+
+    var rzp = new Razorpay(options);
+
+    rzp.on("payment.failed", function (response) {
+
+        console.log("Payment Failed:", response);
+
+        alert("Payment Failed: " + response.error.description);
+
+    });
+
+    rzp.open();
+
+};
+
+</script>
+
+</body>
+</html>
